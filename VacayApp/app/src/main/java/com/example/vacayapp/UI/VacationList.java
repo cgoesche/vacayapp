@@ -9,6 +9,7 @@ import android.widget.Button;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SearchView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -22,10 +23,12 @@ import com.example.vacayapp.entities.Excursion;
 import com.example.vacayapp.entities.Vacation;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class VacationList extends AppCompatActivity {
     private Repository repository;
+    private List<Vacation> allVacations;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,11 +47,25 @@ public class VacationList extends AppCompatActivity {
 
         RecyclerView recyclerView = findViewById(R.id.recyclerview);
         repository = new Repository(getApplication());
-        List<Vacation> allVacations = repository.getmAllVacations();
+        allVacations = repository.getmAllVacations();
         final VacationAdapter vacationAdapter = new VacationAdapter(this);
         recyclerView.setAdapter(vacationAdapter);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         vacationAdapter.setVacations(allVacations);
+
+        SearchView searchView = findViewById(R.id.searchView);
+        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                return false;
+            }
+
+            @Override
+            public boolean onQueryTextChange(String newText) {
+                filter(newText);
+                return true;
+            }
+        });
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -60,11 +77,31 @@ public class VacationList extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        List<Vacation> allVacations = repository.getmAllVacations();
+        allVacations = repository.getmAllVacations();
         RecyclerView recyclerView = findViewById(R.id.recyclerview);
         VacationAdapter adapter = (VacationAdapter) recyclerView.getAdapter();
         if (adapter != null) {
             adapter.setVacations(allVacations);
+        }
+        SearchView searchView = findViewById(R.id.searchView);
+        if (searchView != null && !searchView.getQuery().toString().isEmpty()) {
+            filter(searchView.getQuery().toString());
+        }
+    }
+
+    private void filter(String text) {
+        List<Vacation> filteredList = new ArrayList<>();
+        if (allVacations != null) {
+            for (Vacation vacation : allVacations) {
+                if (vacation.getVacationTitle().toLowerCase().contains(text.toLowerCase())) {
+                    filteredList.add(vacation);
+                }
+            }
+        }
+        RecyclerView recyclerView = findViewById(R.id.recyclerview);
+        VacationAdapter adapter = (VacationAdapter) recyclerView.getAdapter();
+        if (adapter != null) {
+            adapter.setVacations(filteredList);
         }
     }
 
