@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/shareVacation"
+        android:icon="@android:drawable/ic_menu_share"
+        android:title="Share"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/startAlert"
+        android:title="Notify Start Date"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/endAlert"
+        android:title="Notify End Date"
+        app:showAsAction="never" />
+</menu>
