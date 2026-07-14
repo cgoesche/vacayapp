@@ -33,6 +33,8 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import android.util.Log;
+import android.widget.TextView;
 
 public class VacationList extends AppCompatActivity {
     private Repository repository;
@@ -147,66 +149,115 @@ public class VacationList extends AppCompatActivity {
     }
 
     private void filter() {
-        List<Vacation> filteredList = new ArrayList<>();
-        String destQuery = editDestination.getText().toString().toLowerCase();
-        String startQuery = editStartDate.getText().toString();
-        String endQuery = editEndDate.getText().toString();
-        String activityQuery = editActivity.getText().toString().toLowerCase();
+        if (allVacations == null) return;
+
+        List<ScoredVacation> scoredList = new ArrayList<>();
+        String destQuery = editDestination.getText().toString().trim().toLowerCase();
+        String startQuery = editStartDate.getText().toString().trim();
+        String endQuery = editEndDate.getText().toString().trim();
+        String activityQuery = editActivity.getText().toString().trim().toLowerCase();
 
         SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
 
-        if (allVacations != null) {
-            for (Vacation vacation : allVacations) {
-                boolean matches = true;
+        for (Vacation vacation : allVacations) {
+            int score = 0;
+            boolean matches = true;
 
-                if (!destQuery.isEmpty()) {
-                    if (!vacation.getVacationTitle().toLowerCase().contains(destQuery) &&
-                            !vacation.getVacationLodging().toLowerCase().contains(destQuery)) {
-                        matches = false;
-                    }
+            // Destination Filter
+            if (!destQuery.isEmpty()) {
+                String title = vacation.getVacationTitle().toLowerCase();
+                String lodging = vacation.getVacationLodging().toLowerCase();
+
+                if (title.contains(destQuery) || lodging.contains(destQuery)) {
+                    // Rank title matches higher
+                    if (title.equals(destQuery)) score += 100;
+                    else if (title.startsWith(destQuery)) score += 80;
+                    else if (title.contains(destQuery)) score += 60;
+
+                    if (lodging.contains(destQuery)) score += 30;
+                } else {
+                    matches = false;
                 }
+            }
 
-                if (matches && (!startQuery.isEmpty() || !endQuery.isEmpty())) {
-                    try {
-                        Date vacStart = sdf.parse(vacation.getStartDate());
-                        Date vacEnd = sdf.parse(vacation.getEndDate());
+            // Date Filter
+            if (matches && (!startQuery.isEmpty() || !endQuery.isEmpty())) {
+                try {
+                    Date vacStart = sdf.parse(vacation.getStartDate());
+                    Date vacEnd = sdf.parse(vacation.getEndDate());
 
-                        if (!startQuery.isEmpty()) {
-                            Date filterStart = sdf.parse(startQuery);
-                            if (vacEnd.before(filterStart)) matches = false;
-                        }
-                        if (matches && !endQuery.isEmpty()) {
-                            Date filterEnd = sdf.parse(endQuery);
-                            if (vacStart.after(filterEnd)) matches = false;
-                        }
-                    } catch (ParseException e) {
-                        e.printStackTrace();
+                    if (!startQuery.isEmpty()) {
+                        Date filterStart = sdf.parse(startQuery);
+                        if (vacEnd != null && vacEnd.before(filterStart)) matches = false;
                     }
+                    if (matches && !endQuery.isEmpty()) {
+                        Date filterEnd = sdf.parse(endQuery);
+                        if (vacStart != null && vacStart.after(filterEnd)) matches = false;
+                    }
+                    if (matches) score += 10; // Small score for matching date range
+                } catch (ParseException e) {
+                    Log.e("VacationList", "Error parsing date", e);
                 }
+            }
 
-                if (matches && !activityQuery.isEmpty()) {
-                    boolean activityMatch = false;
-                    if (allExcursions != null) {
-                        for (Excursion excursion : allExcursions) {
-                            if (excursion.getVacationID() == vacation.getVacationID() &&
-                                    excursion.getExcursionTitle().toLowerCase().contains(activityQuery)) {
+            // Activity Filter
+            if (matches && !activityQuery.isEmpty()) {
+                int activityScore = 0;
+                boolean activityMatch = false;
+                if (allExcursions != null) {
+                    for (Excursion excursion : allExcursions) {
+                        if (excursion.getVacationID() == vacation.getVacationID()) {
+                            String exTitle = excursion.getExcursionTitle().toLowerCase();
+                            if (exTitle.contains(activityQuery)) {
                                 activityMatch = true;
-                                break;
+                                if (exTitle.equals(activityQuery)) activityScore += 40;
+                                else activityScore += 20;
                             }
                         }
                     }
-                    if (!activityMatch) matches = false;
                 }
-
-                if (matches) {
-                    filteredList.add(vacation);
+                if (!activityMatch) {
+                    matches = false;
+                } else {
+                    score += activityScore;
                 }
             }
+
+            if (matches) {
+                scoredList.add(new ScoredVacation(vacation, score));
+            }
         }
+
+        // Sort by score descending
+        scoredList.sort((o1, o2) -> Integer.compare(o2.score, o1.score));
+
+        List<Vacation> filteredList = new ArrayList<>();
+        for (ScoredVacation sv : scoredList) {
+            filteredList.add(sv.vacation);
+        }
+
         RecyclerView recyclerView = findViewById(R.id.recyclerview);
         VacationAdapter adapter = (VacationAdapter) recyclerView.getAdapter();
+        TextView noResults = findViewById(R.id.noResultsText);
+
         if (adapter != null) {
             adapter.setVacations(filteredList);
+        }
+
+        if (filteredList.isEmpty() && (!destQuery.isEmpty() || !startQuery.isEmpty() || !endQuery.isEmpty() || !activityQuery.isEmpty())) {
+            noResults.setVisibility(View.VISIBLE);
+        } else {
+            noResults.setVisibility(View.GONE);
+        }
+    }
+
+    private static class ScoredVacation {
+        Vacation vacation;
+        int score;
+
+        ScoredVacation(Vacation vacation, int score) {
+            this.vacation = vacation;
+            this.score = score;
         }
     }
 
