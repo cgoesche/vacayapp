@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.vacayapp.R;
 import com.example.vacayapp.adapters.VacationAdapter;
 import com.example.vacayapp.database.Repository;
+import com.example.vacayapp.util.SearchUtils;
 import com.example.vacayapp.entities.Excursion;
 import com.example.vacayapp.entities.Vacation;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -151,90 +152,13 @@ public class VacationList extends AppCompatActivity {
     private void filter() {
         if (allVacations == null) return;
 
-        List<ScoredVacation> scoredList = new ArrayList<>();
-        String destQuery = editDestination.getText().toString().trim().toLowerCase();
-        String startQuery = editStartDate.getText().toString().trim();
-        String endQuery = editEndDate.getText().toString().trim();
-        String activityQuery = editActivity.getText().toString().trim().toLowerCase();
+        String destQuery = editDestination.getText().toString();
+        String startQuery = editStartDate.getText().toString();
+        String endQuery = editEndDate.getText().toString();
+        String activityQuery = editActivity.getText().toString();
 
-        SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
-
-        for (Vacation vacation : allVacations) {
-            int score = 0;
-            boolean matches = true;
-
-            // Destination Filter
-            if (!destQuery.isEmpty()) {
-                String title = vacation.getVacationTitle().toLowerCase();
-                String lodging = vacation.getVacationLodging().toLowerCase();
-
-                if (title.contains(destQuery) || lodging.contains(destQuery)) {
-                    // Rank title matches higher
-                    if (title.equals(destQuery)) score += 100;
-                    else if (title.startsWith(destQuery)) score += 80;
-                    else if (title.contains(destQuery)) score += 60;
-
-                    if (lodging.contains(destQuery)) score += 30;
-                } else {
-                    matches = false;
-                }
-            }
-
-            // Date Filter
-            if (matches && (!startQuery.isEmpty() || !endQuery.isEmpty())) {
-                try {
-                    Date vacStart = sdf.parse(vacation.getStartDate());
-                    Date vacEnd = sdf.parse(vacation.getEndDate());
-
-                    if (!startQuery.isEmpty()) {
-                        Date filterStart = sdf.parse(startQuery);
-                        if (vacEnd != null && vacEnd.before(filterStart)) matches = false;
-                    }
-                    if (matches && !endQuery.isEmpty()) {
-                        Date filterEnd = sdf.parse(endQuery);
-                        if (vacStart != null && vacStart.after(filterEnd)) matches = false;
-                    }
-                    if (matches) score += 10; // Small score for matching date range
-                } catch (ParseException e) {
-                    Log.e("VacationList", "Error parsing date", e);
-                }
-            }
-
-            // Activity Filter
-            if (matches && !activityQuery.isEmpty()) {
-                int activityScore = 0;
-                boolean activityMatch = false;
-                if (allExcursions != null) {
-                    for (Excursion excursion : allExcursions) {
-                        if (excursion.getVacationID() == vacation.getVacationID()) {
-                            String exTitle = excursion.getExcursionTitle().toLowerCase();
-                            if (exTitle.contains(activityQuery)) {
-                                activityMatch = true;
-                                if (exTitle.equals(activityQuery)) activityScore += 40;
-                                else activityScore += 20;
-                            }
-                        }
-                    }
-                }
-                if (!activityMatch) {
-                    matches = false;
-                } else {
-                    score += activityScore;
-                }
-            }
-
-            if (matches) {
-                scoredList.add(new ScoredVacation(vacation, score));
-            }
-        }
-
-        // Sort by score descending
-        scoredList.sort((o1, o2) -> Integer.compare(o2.score, o1.score));
-
-        List<Vacation> filteredList = new ArrayList<>();
-        for (ScoredVacation sv : scoredList) {
-            filteredList.add(sv.vacation);
-        }
+        List<Vacation> filteredList = SearchUtils.filterVacations(
+                allVacations, allExcursions, destQuery, startQuery, endQuery, activityQuery);
 
         RecyclerView recyclerView = findViewById(R.id.recyclerview);
         VacationAdapter adapter = (VacationAdapter) recyclerView.getAdapter();
@@ -244,20 +168,13 @@ public class VacationList extends AppCompatActivity {
             adapter.setVacations(filteredList);
         }
 
-        if (filteredList.isEmpty() && (!destQuery.isEmpty() || !startQuery.isEmpty() || !endQuery.isEmpty() || !activityQuery.isEmpty())) {
+        boolean hasFilter = !destQuery.trim().isEmpty() || !startQuery.trim().isEmpty() ||
+                !endQuery.trim().isEmpty() || !activityQuery.trim().isEmpty();
+
+        if (filteredList.isEmpty() && hasFilter) {
             noResults.setVisibility(View.VISIBLE);
         } else {
             noResults.setVisibility(View.GONE);
-        }
-    }
-
-    private static class ScoredVacation {
-        Vacation vacation;
-        int score;
-
-        ScoredVacation(Vacation vacation, int score) {
-            this.vacation = vacation;
-            this.score = score;
         }
     }
 
