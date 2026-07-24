@@ -97,16 +97,28 @@ classDiagram
         +setExcursions(List~Excursion~)
     }
 
+    class SearchUtils {
+        <<Utility>>
+        +filterVacations(List~Vacation~, List~Excursion~, String, String, String, String) List~Vacation~
+    }
+
+    class MyReceiver {
+        +onReceive(Context, Intent)
+    }
+
     Repository o-- VacationDAO
     Repository o-- ExcursionDAO
     VacationDatabaseBuilder ..> VacationDAO : creates
     VacationDatabaseBuilder ..> ExcursionDAO : creates
     VacationList --> Repository
     VacationList --> VacationAdapter
+    VacationList ..> SearchUtils : uses
     VacationDetails --> Repository
     VacationDetails --> ExcursionAdapter
     ExcursionDetails --> Repository
     VacationDAO ..> Vacation : manages
     ExcursionDAO ..> Excursion : manages
     Vacation "1" -- "*" Excursion : contains
+    VacationDetails ..> MyReceiver : schedules
+    ExcursionDetails ..> MyReceiver : schedules
 ```
