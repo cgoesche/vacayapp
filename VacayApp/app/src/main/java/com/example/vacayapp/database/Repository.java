@@ -35,7 +35,7 @@ public class Repository {
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-        return mAllVacations;
+        return mAllVacations != null ? mAllVacations : new java.util.ArrayList<>();
     }
     // Method for vacation creation
     public void insert (Vacation vacation) {
@@ -81,7 +81,7 @@ public class Repository {
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
-        return mAllExcursions;
+        return mAllExcursions != null ? mAllExcursions : new java.util.ArrayList<>();
     }
 
     public List<Excursion> getAssociatedExcursion(int vacationID) {

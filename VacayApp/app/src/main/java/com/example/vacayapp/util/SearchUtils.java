@@ -71,7 +71,7 @@ public class SearchUtils {
             if (matches && !activityNorm.isEmpty()) {
                 int activityScore = 0;
                 boolean activityMatch = false;
-                if (allExcursions != null) {
+                if (allExcursions != null && !allExcursions.isEmpty()) {
                     for (Excursion excursion : allExcursions) {
                         if (excursion.getVacationID() == vacation.getVacationID()) {
                             String exTitle = excursion.getExcursionTitle().toLowerCase();
@@ -83,6 +83,7 @@ public class SearchUtils {
                         }
                     }
                 }
+                
                 if (!activityMatch) {
                     matches = false;
                 } else {

@@ -150,6 +150,13 @@ public class VacationList extends AppCompatActivity {
     }
 
     private void filter() {
+        if (allVacations == null || allVacations.isEmpty()) {
+            allVacations = repository.getmAllVacations();
+        }
+        if (allExcursions == null || allExcursions.isEmpty()) {
+            allExcursions = repository.getmAllExcursions();
+        }
+
         if (allVacations == null) return;
 
         String destQuery = editDestination.getText().toString();
