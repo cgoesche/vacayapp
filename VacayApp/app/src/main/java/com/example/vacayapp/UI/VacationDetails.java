@@ -189,10 +189,12 @@ public class VacationDetails extends AppCompatActivity {
 
     private void updateExcursionList() {
         List<Excursion> filteredExcursions = new ArrayList<>();
-        List<Excursion> allExcursions = repository.getmAllExcursions();
-        if (allExcursions != null) {
-            for (Excursion p : allExcursions) {
-                if (p.getVacationID() == vacationID) filteredExcursions.add(p);
+        if (vacationID != -1) {
+            List<Excursion> allExcursions = repository.getmAllExcursions();
+            if (allExcursions != null) {
+                for (Excursion p : allExcursions) {
+                    if (p.getVacationID() == vacationID) filteredExcursions.add(p);
+                }
             }
         }
         RecyclerView recyclerView = findViewById(R.id.recyclerview);
@@ -354,6 +356,10 @@ public class VacationDetails extends AppCompatActivity {
     }
 
     private void startExcursionDetailsAct() {
+        if (vacationID == -1) {
+            Toast.makeText(this, "Please save the vacation before adding excursions", Toast.LENGTH_LONG).show();
+            return;
+        }
         TextView viewStartDate = findViewById(R.id.startDateView);
         TextView viewEndDate = findViewById(R.id.endDateView);
         Intent intent = new Intent(VacationDetails.this, ExcursionDetails.class);
