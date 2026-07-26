@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "204835448244",
+    "project_id": "vacayapp-c09dc",
+    "storage_bucket": "vacayapp-c09dc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:204835448244:android:a74dbb7d2367435e0ffee1",
+        "android_client_info": {
+          "package_name": "com.example.vacayapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD0xiFSGQUPFpX1AfaHmVUhH-ZqBLJgBeg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
